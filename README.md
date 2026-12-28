@@ -80,7 +80,7 @@ There is no build step. Edit the files in `wallpaper-of-the-day@sadyjka/`, run `
 | `library.js` | Remembers the last 8 days, decides when a change is due, deletes old files |
 | `settings-schema.json` | The settings window, drawn by Cinnamon |
 
-Run the tests before you send a change. They work offline and need only `cjs`, which comes with Cinnamon, and `python3`.
+Run the tests before you send a change. They work offline and need only `cjs`, which comes with Cinnamon.
 
 ```sh
 cjs tests/run.js

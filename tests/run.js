@@ -1,13 +1,14 @@
-// Run from anywhere: cjs tests/run.js   (needs python3 for the local test server)
+// Run from anywhere: cjs tests/run.js
 imports.gi.versions.Soup = '3.0';
 const { Gio, GLib, Soup } = imports.gi;
 
 const here = Gio.File.new_for_path(imports.system.programInvocationName).get_parent();
 const appletDir = here.get_parent().get_child('wallpaper-of-the-day@sadyjka').get_path();
-imports.searchPath.unshift(appletDir);
+imports.searchPath.unshift(appletDir, here.get_path());
 const Sources = imports.sources;
 const Net = imports.net;
 const { Library } = imports.library;
+const Server = imports.server;
 
 const tests = [];
 const test = (name, fn) => tests.push([name, fn]);
@@ -270,10 +271,7 @@ test('Net: an unreachable server is an error', async () => {
 // --- runner ---
 
 async function main() {
-    const server = Gio.Subprocess.new(['python3', here.get_child('server.py').get_path()],
-        Gio.SubprocessFlags.STDOUT_PIPE | Gio.SubprocessFlags.STDERR_SILENCE);
-    const [port] = new Gio.DataInputStream({ base_stream: server.get_stdout_pipe() }).read_line_utf8(null);
-    base = `http://127.0.0.1:${port}`;
+    base = Server.start();
 
     let failed = 0;
     for (const [name, fn] of tests) {
@@ -285,7 +283,6 @@ async function main() {
             print(`FAIL  ${name}\n       ${e.message}`);
         }
     }
-    server.force_exit();
     print(`\n${tests.length - failed} of ${tests.length} passed`);
     return failed ? 1 : 0;
 }
