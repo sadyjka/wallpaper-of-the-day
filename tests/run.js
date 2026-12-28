@@ -85,6 +85,12 @@ test('Bing: reads pictures in 4K, newest first, and splits off the credit', () =
     });
 });
 
+test('Sources: ask for the chosen region', () => {
+    const [spotlight, bing] = Sources.SOURCES.map(s => s.url('fr-CA'));
+    equal(spotlight.includes('country=CA&locale=fr-CA&'), true);
+    equal(bing.endsWith('&mkt=fr-CA'), true);
+});
+
 // --- remembering pictures ---
 
 const pic = id => ({ id, title: id });
@@ -204,6 +210,37 @@ test('Library: cleaning deletes old pictures with their files, but never the cur
     equal(preview.query_exists(null), false);
     equal(stranger.query_exists(null), true);
     equal(library.current.id, 'day-18');
+});
+
+test('Library: pictures stay where they were saved when the folder changes', () => {
+    const [dir, chosen] = [tempDir(), tempDir()];
+    const library = new Library(dir);
+    library.show(library.place(pic('a')), at('2026-12-19'));
+    library.folder = chosen;
+    library.show(library.place(pic('b')), at('2026-12-28'));
+    const again = new Library(dir);
+    equal(again.fileFor(again.current).get_path(), `${chosen}/b.jpg`);
+    equal(library.fileFor(pic('a')).get_path(), `${dir}/a.jpg`);
+    equal(library.previewFor(library.current).get_path(), `${dir}/b.preview.jpg`);
+});
+
+test('Library: cleaning a chosen folder deletes only our own pictures', () => {
+    const library = new Library(tempDir());
+    library.folder = tempDir();
+    library.show(library.place(pic('old')), at('2026-12-01'));
+    const ours = library.fileFor(library.current);
+    const holiday = Gio.File.new_for_path(`${library.folder}/holiday.jpg`);
+    touch(ours, holiday);
+    library.show(library.place(pic('new')), at('2026-12-28'));
+    library.clean(at('2026-12-28'));
+    equal([ours, holiday].map(f => f.query_exists(null)), [false, true]);
+});
+
+test('Library: a chosen folder that is gone means the usual folder', () => {
+    const dir = tempDir();
+    const library = new Library(dir);
+    library.folder = '/no/such/folder';
+    equal(library.fileFor(library.place(pic('a'))).get_path(), `${dir}/a.jpg`);
 });
 
 // --- downloading ---

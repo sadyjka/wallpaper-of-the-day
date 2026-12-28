@@ -46,17 +46,19 @@ function parseBing(text) {
 
 const SPOTLIGHT = {
     name: 'Spotlight',
-    url: 'https://fd.api.iris.microsoft.com/v4/api/selection?placement=88000820&bcnt=4&country=US&locale=en-US&fmt=json',
+    url: region => 'https://fd.api.iris.microsoft.com/v4/api/selection?placement=88000820&bcnt=4' +
+        `&country=${region.split('-')[1]}&locale=${region}&fmt=json`,
     parse: parseSpotlight,
 };
 
 // Answers with the pictures of the last 8 days.
 const BING = {
     name: 'Bing',
-    url: 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US',
+    url: region => `https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=${region}`,
     parse: parseBing,
 };
 
+// A region is a language and a country, such as "en-US".
 // In order of preference: the next one is only asked when the one before fails.
 var SOURCES = [SPOTLIGHT, BING];
 var ARCHIVE = BING;

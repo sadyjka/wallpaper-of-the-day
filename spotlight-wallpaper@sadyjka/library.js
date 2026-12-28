@@ -1,5 +1,6 @@
 // Remembers the pictures of the last 8 days in pictures.json, next to the picture files:
-// { pictures: [{ id, date, title, ... }], currentId, changedAt }
+// { pictures: [{ id, date, folder, title, ... }], currentId, changedAt }
+// A picture without a folder is in the same folder as pictures.json.
 // "now" is always a GLib.DateTime in local time.
 
 const Gio = imports.gi.Gio;
@@ -13,6 +14,7 @@ const dayOf = time => time.format('%Y-%m-%d');
 var Library = class Library {
     constructor(dir) {
         this._dir = dir;
+        this.folder = ''; // where new pictures go, if not in dir
         this._statePath = GLib.build_filenamev([dir, 'pictures.json']);
         GLib.mkdir_with_parents(dir, 0o755);
         this._load();
@@ -23,7 +25,13 @@ var Library = class Library {
     }
 
     fileFor(picture) {
-        return this._file(`${picture.id}.jpg`);
+        return this._file(`${picture.id}.jpg`, picture.folder);
+    }
+
+    // Decides where a picture that is about to be downloaded will live.
+    place(picture) {
+        picture.folder = GLib.file_test(this.folder, GLib.FileTest.IS_DIR) ? this.folder : '';
+        return picture;
     }
 
     previewFor(picture) {
@@ -94,8 +102,8 @@ var Library = class Library {
         }
     }
 
-    _file(name) {
-        return Gio.File.new_for_path(GLib.build_filenamev([this._dir, name]));
+    _file(name, folder) {
+        return Gio.File.new_for_path(GLib.build_filenamev([folder || this._dir, name]));
     }
 
     _recentDays(now) {

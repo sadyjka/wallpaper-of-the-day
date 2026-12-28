@@ -36,6 +36,9 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
 
         this._settings = new Settings.AppletSettings(this, metadata.uuid, instanceId);
         this._settings.bind('interval', '_interval', () => this._check());
+        this._settings.bind('region', '_region');
+        this._settings.bind('folder', '_folderUri', () => this._useFolder());
+        this._useFolder();
 
         this.set_applet_icon_symbolic_path(`${metadata.path}/panel-symbolic.svg`);
         this._buildMenu(orientation);
@@ -177,6 +180,10 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
 
     // --- changing the picture ---
 
+    _useFolder() {
+        this._library.folder = this._folderUri ? Gio.File.new_for_uri(this._folderUri).get_path() || '' : '';
+    }
+
     _check() {
         const due = this._library.isDue(this._interval, now());
         if (due) this._getNewPicture();
@@ -196,9 +203,10 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
 
     _pick(picture) {
         return this._work('Getting this picture…', 'Could not get this picture. Your current background stays.', async () => {
-            const file = this._library.fileFor(picture);
-            if (!file.query_exists(null))
+            if (!this._library.fileFor(picture).query_exists(null)) {
+                const file = this._library.fileFor(this._library.place(picture));
                 await download(this._session, picture.imageUrl, file, this._cancellable);
+            }
             this._library.pick(picture.id, now());
             this._setBackground(picture);
         });
@@ -227,8 +235,8 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
     async _fetch() {
         for (const source of SOURCES) {
             try {
-                const pictures = source.parse(await fetchText(this._session, source.url, this._cancellable));
-                const picture = this._library.choose(pictures);
+                const pictures = source.parse(await fetchText(this._session, source.url(this._region), this._cancellable));
+                const picture = this._library.place(this._library.choose(pictures));
                 await download(this._session, picture.imageUrl, this._library.fileFor(picture), this._cancellable);
                 return picture;
             } catch (e) {
@@ -244,7 +252,7 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
     async _fillGaps() {
         try {
             if (this._library.hasGaps(now())) {
-                const pictures = ARCHIVE.parse(await fetchText(this._session, ARCHIVE.url, this._cancellable));
+                const pictures = ARCHIVE.parse(await fetchText(this._session, ARCHIVE.url(this._region), this._cancellable));
                 this._library.fillGaps(pictures, now());
             }
             for (const picture of this._library.recent(now())) {
