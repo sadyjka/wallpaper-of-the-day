@@ -3,7 +3,7 @@ imports.gi.versions.Soup = '3.0';
 const { Gio, GLib, Soup } = imports.gi;
 
 const here = Gio.File.new_for_path(imports.system.programInvocationName).get_parent();
-const appletDir = here.get_parent().get_child('wallpaper-of-the-day@sadyjka').get_path();
+const appletDir = here.get_parent().get_child('wallpaper-of-the-day@vytautaska').get_path();
 imports.searchPath.unshift(appletDir, here.get_path());
 const Sources = imports.sources;
 const Net = imports.net;

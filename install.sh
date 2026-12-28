@@ -2,7 +2,7 @@
 # Installs the applet for the current user. Run it again after changing the code.
 set -eu
 
-uuid='wallpaper-of-the-day@sadyjka'
+uuid='wallpaper-of-the-day@vytautaska'
 source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/$uuid
 target=${XDG_DATA_HOME:-$HOME/.local/share}/cinnamon/applets/$uuid
 

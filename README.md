@@ -66,11 +66,11 @@ Right-click the panel icon and choose **Configure**.
 
 **It only shows Bing pictures now.** Spotlight has no official public interface, so Microsoft can change it without notice. If this lasts for days, please [open an issue](https://github.com/vytautaska/wallpaper-of-the-day/issues).
 
-**Something else is wrong.** Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd> to open Cinnamon's debugger. Its **Log** tab shows the applet's errors, marked `[wallpaper-of-the-day@sadyjka]`. Please include them, and your Cinnamon version, when you open an issue.
+**Something else is wrong.** Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd> to open Cinnamon's debugger. Its **Log** tab shows the applet's errors, marked `[wallpaper-of-the-day@vytautaska]`. Please include them, and your Cinnamon version, when you open an issue.
 
 ## Development
 
-There is no build step. Edit the files in `wallpaper-of-the-day@sadyjka/`, run `./install.sh` and restart Cinnamon.
+There is no build step. Edit the files in `wallpaper-of-the-day@vytautaska/`, run `./install.sh` and restart Cinnamon.
 
 | File | Job |
 |------|-----|
