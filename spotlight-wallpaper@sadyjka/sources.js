@@ -1,5 +1,6 @@
 // Turns the answers of the picture services into one common shape:
 // { id, title, description, credit, imageUrl, infoUrl }
+// Bing also tells the date of each picture and offers a small preview.
 
 const isHttps = url => typeof url === 'string' && url.startsWith('https://');
 const makeId = (service, name) => `${service}-${String(name).replace(/[^\w-]/g, '')}`;
@@ -35,22 +36,27 @@ function parseBing(text) {
             credit,
             imageUrl: `https://www.bing.com${image.urlbase}_UHD.jpg`,
             infoUrl: isHttps(image.copyrightlink) ? image.copyrightlink : '',
+            date: image.startdate.replace(/^(\d{4})(\d\d)(\d\d)$/, '$1-$2-$3'),
+            previewUrl: `https://www.bing.com${image.urlbase}_UHD.jpg&w=320&h=180&c=4`,
         };
     });
     if (!pictures.length) throw new Error('Bing offered no pictures');
     return pictures;
 }
 
+const SPOTLIGHT = {
+    name: 'Spotlight',
+    url: 'https://fd.api.iris.microsoft.com/v4/api/selection?placement=88000820&bcnt=4&country=US&locale=en-US&fmt=json',
+    parse: parseSpotlight,
+};
+
+// Answers with the pictures of the last 8 days.
+const BING = {
+    name: 'Bing',
+    url: 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US',
+    parse: parseBing,
+};
+
 // In order of preference: the next one is only asked when the one before fails.
-var SOURCES = [
-    {
-        name: 'Spotlight',
-        url: 'https://fd.api.iris.microsoft.com/v4/api/selection?placement=88000820&bcnt=4&country=US&locale=en-US&fmt=json',
-        parse: parseSpotlight,
-    },
-    {
-        name: 'Bing',
-        url: 'https://www.bing.com/HPImageArchive.aspx?format=js&idx=0&n=8&mkt=en-US',
-        parse: parseBing,
-    },
-];
+var SOURCES = [SPOTLIGHT, BING];
+var ARCHIVE = BING;

@@ -1,42 +1,136 @@
-// Remembers which pictures were shown, newest first, in pictures.json next to them.
+// Remembers the pictures of the last 8 days in pictures.json, next to the picture files:
+// { pictures: [{ id, date, title, ... }], currentId, changedAt }
+// "now" is always a GLib.DateTime in local time.
 
 const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
+
+const DAYS = 8;
+const MAX_PICTURES = 16; // for short intervals, so that the menu and the folder stay small
+
+const dayOf = time => time.format('%Y-%m-%d');
 
 var Library = class Library {
     constructor(dir) {
         this._dir = dir;
         this._statePath = GLib.build_filenamev([dir, 'pictures.json']);
         GLib.mkdir_with_parents(dir, 0o755);
-        this.pictures = this._load();
+        this._load();
     }
 
     get current() {
-        return this.pictures[0] || null;
+        return this._pictures.find(p => p.id === this._currentId) || null;
     }
 
     fileFor(picture) {
-        return Gio.File.new_for_path(GLib.build_filenamev([this._dir, `${picture.id}.jpg`]));
+        return this._file(`${picture.id}.jpg`);
+    }
+
+    previewFor(picture) {
+        return this._file(`${picture.id}.preview.jpg`);
+    }
+
+    isDue(hours, now) {
+        if (!this.current || !this._changedAt) return true;
+        if (hours >= 24)
+            return dayOf(now) !== dayOf(GLib.DateTime.new_from_unix_local(this._changedAt));
+        // abs: a clock that was set back must not stop the changes
+        return Math.abs(now.to_unix() - this._changedAt) >= hours * 3600;
     }
 
     choose(candidates) {
-        const known = new Set(this.pictures.map(p => p.id));
-        return candidates.find(p => !known.has(p.id)) || candidates[0];
+        const known = new Set(this._pictures.map(p => p.id));
+        return candidates.find(p => !known.has(p.id))
+            || candidates.find(p => p.id !== this._currentId)
+            || candidates[0];
     }
 
-    add(picture, date) {
-        const entry = Object.assign({}, picture, { date });
-        this.pictures = [entry, ...this.pictures.filter(p => p.id !== picture.id)];
-        GLib.file_set_contents(this._statePath, JSON.stringify(this.pictures, null, 2));
+    // Makes a new picture today's picture.
+    show(picture, now) {
+        this._pictures = [
+            Object.assign({}, picture, { date: dayOf(now) }),
+            ...this._pictures.filter(p => p.id !== picture.id),
+        ];
+        this.pick(picture.id, now);
+    }
+
+    // Goes back to a picture that is already in the library.
+    pick(id, now) {
+        this._currentId = id;
+        this._changedAt = now.to_unix();
+        this._save();
+    }
+
+    // Newest first.
+    recent(now) {
+        const days = this._recentDays(now);
+        return this._pictures
+            .filter(p => days.includes(p.date))
+            .sort((a, b) => (a.date < b.date) - (a.date > b.date))
+            .slice(0, MAX_PICTURES);
+    }
+
+    hasGaps(now) {
+        return this._missingDays(now).length > 0;
+    }
+
+    fillGaps(datedPictures, now) {
+        const missing = this._missingDays(now);
+        const known = new Set(this._pictures.map(p => p.id));
+        this._pictures.push(...datedPictures.filter(p => missing.includes(p.date) && !known.has(p.id)));
+        this._save();
+    }
+
+    // Forgets everything that is not recent and deletes its files.
+    clean(now) {
+        const keep = new Set(this.recent(now).map(p => p.id)).add(this._currentId);
+        const old = this._pictures.filter(p => !keep.has(p.id));
+        if (!old.length) return;
+        this._pictures = this._pictures.filter(p => keep.has(p.id));
+        this._save();
+        for (const picture of old) {
+            GLib.unlink(this.fileFor(picture).get_path());
+            GLib.unlink(this.previewFor(picture).get_path());
+        }
+    }
+
+    _file(name) {
+        return Gio.File.new_for_path(GLib.build_filenamev([this._dir, name]));
+    }
+
+    _recentDays(now) {
+        return Array.from({ length: DAYS }, (_, i) => dayOf(now.add_days(-i)));
+    }
+
+    _missingDays(now) {
+        const present = new Set(this._pictures.map(p => p.date));
+        return this._recentDays(now).filter(day => !present.has(day));
     }
 
     _load() {
+        this._pictures = [];
+        this._currentId = null;
+        this._changedAt = 0;
         try {
             const [, bytes] = GLib.file_get_contents(this._statePath);
-            const pictures = JSON.parse(new TextDecoder().decode(bytes));
-            return Array.isArray(pictures) ? pictures : [];
+            let state = JSON.parse(new TextDecoder().decode(bytes));
+            if (Array.isArray(state)) // the first version stored only the list, current picture first
+                state = { pictures: state, currentId: state[0].id, changedAt: this._noonOf(state[0].date) };
+            if (!state.pictures.every(p => p.id && p.date)) return;
+            this._pictures = state.pictures;
+            this._currentId = state.currentId;
+            this._changedAt = state.changedAt;
         } catch (e) {
-            return []; // first run, or a damaged file
+            // first run, or a damaged file: start again
         }
+    }
+
+    _noonOf(day) {
+        return GLib.DateTime.new_from_iso8601(`${day}T12:00:00`, GLib.TimeZone.new_local()).to_unix();
+    }
+
+    _save() {
+        const state = { pictures: this._pictures, currentId: this._currentId, changedAt: this._changedAt };
+        GLib.file_set_contents(this._statePath, JSON.stringify(state, null, 2));
     }
 };

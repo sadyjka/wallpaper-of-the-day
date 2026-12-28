@@ -1,0 +1,14 @@
+{
+    "interval": {
+        "type": "combobox",
+        "default": 24,
+        "description": "Change the picture",
+        "options": {
+            "Every day": 24,
+            "Every 12 hours": 12,
+            "Every 6 hours": 6,
+            "Every 3 hours": 3,
+            "Every hour": 1
+        }
+    }
+}

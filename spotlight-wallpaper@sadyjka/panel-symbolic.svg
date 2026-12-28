@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 16 16">
+  <!-- two mountains and the sun -->
+  <path fill="#bebebe" d="M0 14l6-10 3.500 5.800L11.500 7 16 14z"/>
+  <path fill="#bebebe" d="M12.500 1.500a2 2 0 1 1 0 4 2 2 0 0 1 0-4z"/>
+</svg>

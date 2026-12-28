@@ -80,41 +80,130 @@ test('Bing: reads pictures in 4K, newest first, and splits off the credit', () =
         credit: '© ImagesofIndia/Shutterstock',
         imageUrl: 'https://www.bing.com/th?id=OHR.GwaliorTemple_EN-US3688152393_UHD.jpg',
         infoUrl: 'https://www.bing.com/search?q=Gwalior+fort%2c+Madhya+Pradesh&form=hpcapt&filters=HpDate%3a%2220261228_0800%22',
+        date: '2026-12-28',
+        previewUrl: 'https://www.bing.com/th?id=OHR.GwaliorTemple_EN-US3688152393_UHD.jpg&w=320&h=180&c=4',
     });
 });
 
 // --- remembering pictures ---
 
 const pic = id => ({ id, title: id });
+const at = (day, time = '12:00:00') => GLib.DateTime.new_from_iso8601(`${day}T${time}`, GLib.TimeZone.new_local());
+const ids = pictures => pictures.map(p => p.id);
 
-test('Library: remembers pictures between sessions, newest first', () => {
+// A library that showed one picture a day: day-20, day-21, ...
+function libraryWithDays(first, last) {
+    const library = new Library(tempDir());
+    for (let d = first; d <= last; d++) library.show(pic(`day-${d}`), at(`2026-12-${d}`));
+    return library;
+}
+
+function touch(...files) {
+    files.forEach(file => GLib.file_set_contents(file.get_path(), 'x'));
+}
+
+test('Library: remembers pictures between sessions', () => {
     const dir = tempDir();
     const library = new Library(dir);
     equal(library.current, null);
-    library.add(pic('a'), '2026-12-27');
-    library.add(pic('b'), '2026-12-28');
+    library.show(pic('a'), at('2026-12-27'));
+    library.show(pic('b'), at('2026-12-28'));
     const again = new Library(dir);
     equal(again.current, { id: 'b', title: 'b', date: '2026-12-28' });
-    equal(again.pictures.map(p => p.id), ['b', 'a']);
+    equal(ids(again.recent(at('2026-12-28'))), ['b', 'a']);
 });
 
-test('Library: showing a picture again moves it to the top', () => {
-    const library = new Library(tempDir());
-    ['a', 'b', 'a'].forEach(id => library.add(pic(id), '2026-12-28'));
-    equal(library.pictures.map(p => p.id), ['a', 'b']);
-});
-
-test('Library: prefers a picture that was not shown before', () => {
-    const library = new Library(tempDir());
-    library.add(pic('a'), '2026-12-28');
-    equal(library.choose([pic('a'), pic('b')]).id, 'b');
-    equal(library.choose([pic('a')]).id, 'a');
+test('Library: reads the state file of step 1', () => {
+    const dir = tempDir();
+    GLib.file_set_contents(`${dir}/pictures.json`, '[{"id":"b","date":"2026-12-28"},{"id":"a","date":"2026-12-28"}]');
+    const library = new Library(dir);
+    equal(library.current.id, 'b');
+    equal(library.isDue(24, at('2026-12-28')), false);
+    equal(library.isDue(24, at('2026-12-29')), true);
 });
 
 test('Library: a damaged state file starts an empty library', () => {
-    const dir = tempDir();
-    GLib.file_set_contents(`${dir}/pictures.json`, '{"oops');
-    equal(new Library(dir).pictures, []);
+    for (const text of ['{"oops', 'null', '{"pictures":7}', '[null]']) {
+        const dir = tempDir();
+        GLib.file_set_contents(`${dir}/pictures.json`, text);
+        equal(new Library(dir).current, null);
+        equal(new Library(dir).isDue(24, at('2026-12-28')), true);
+    }
+});
+
+test('Library: prefers a picture that was not shown before, then any other one', () => {
+    const library = new Library(tempDir());
+    library.show(pic('a'), at('2026-12-28'));
+    equal(library.choose([pic('a'), pic('b')]).id, 'b');
+    library.show(pic('b'), at('2026-12-28'));
+    equal(library.choose([pic('b'), pic('a')]).id, 'a');
+    equal(library.choose([pic('b')]).id, 'b');
+});
+
+test('Library: every day means a new calendar day, not 24 hours', () => {
+    const library = new Library(tempDir());
+    equal(library.isDue(24, at('2026-12-28')), true);
+    library.show(pic('a'), at('2026-12-28', '23:50:00'));
+    equal(library.isDue(24, at('2026-12-28', '23:59:00')), false);
+    equal(library.isDue(24, at('2026-12-29', '00:01:00')), true);
+});
+
+test('Library: shorter intervals count hours', () => {
+    const library = new Library(tempDir());
+    library.show(pic('a'), at('2026-12-28', '23:00:00'));
+    equal(library.isDue(3, at('2026-12-29', '01:59:00')), false);
+    equal(library.isDue(3, at('2026-12-29', '02:00:00')), true);
+});
+
+test('Library: a clock that was set back does not stop the changes', () => {
+    const library = new Library(tempDir());
+    library.show(pic('a'), at('2027-12-28'));
+    equal(library.isDue(3, at('2026-12-28')), true);
+    equal(library.isDue(24, at('2026-12-28')), true);
+});
+
+test('Library: picking an older picture keeps its date and lasts until the next change', () => {
+    const library = libraryWithDays(26, 28);
+    library.pick('day-26', at('2026-12-28', '18:00:00'));
+    equal(library.current, { id: 'day-26', title: 'day-26', date: '2026-12-26' });
+    equal(ids(library.recent(at('2026-12-28'))), ['day-28', 'day-27', 'day-26']);
+    equal(library.isDue(3, at('2026-12-28', '20:00:00')), false);
+    equal(library.isDue(24, at('2026-12-29')), true);
+});
+
+test('Library: recent means today and the 7 days before', () => {
+    equal(ids(libraryWithDays(18, 28).recent(at('2026-12-28'))),
+        [28, 27, 26, 25, 24, 23, 22, 21].map(d => `day-${d}`));
+});
+
+test('Library: recent never lists more than 16 pictures', () => {
+    const library = new Library(tempDir());
+    for (let i = 0; i < 20; i++) library.show(pic(`p${i}`), at('2026-12-28'));
+    equal(library.recent(at('2026-12-28')).length, 16);
+    equal(library.recent(at('2026-12-28'))[0].id, 'p19');
+});
+
+test('Library: fills only the days without a picture', () => {
+    const library = libraryWithDays(27, 28);
+    library.fillGaps([28, 27, 26, 25, 12].map(d => ({ id: `bing-${d}`, date: `2026-12-${d}` })), at('2026-12-28'));
+    equal(ids(library.recent(at('2026-12-28'))), ['day-28', 'day-27', 'bing-26', 'bing-25']);
+    equal(library.current.id, 'day-28');
+    equal(library.hasGaps(at('2026-12-28')), true);
+    equal(libraryWithDays(21, 28).hasGaps(at('2026-12-28')), false);
+});
+
+test('Library: cleaning deletes old pictures with their files, but never the current one', () => {
+    const library = libraryWithDays(18, 28);
+    const files = ['day-18', 'day-19', 'day-28'].map(id => library.fileFor(pic(id)));
+    const preview = library.previewFor(pic('day-19'));
+    const stranger = library.fileFor(pic('not-ours'));
+    touch(...files, preview, stranger);
+    library.pick('day-18', at('2026-12-28'));
+    library.clean(at('2026-12-28'));
+    equal(files.map(f => f.query_exists(null)), [true, false, true]);
+    equal(preview.query_exists(null), false);
+    equal(stranger.query_exists(null), true);
+    equal(library.current.id, 'day-18');
 });
 
 // --- downloading ---
