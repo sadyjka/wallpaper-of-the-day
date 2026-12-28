@@ -3,7 +3,7 @@ imports.gi.versions.Soup = '3.0';
 const { Gio, GLib, Soup } = imports.gi;
 
 const here = Gio.File.new_for_path(imports.system.programInvocationName).get_parent();
-const appletDir = here.get_parent().get_child('daily-vista@sadyjka').get_path();
+const appletDir = here.get_parent().get_child('wallpaper-of-the-day@sadyjka').get_path();
 imports.searchPath.unshift(appletDir);
 const Sources = imports.sources;
 const Net = imports.net;
@@ -37,7 +37,7 @@ function spotlightWith(changes) {
     return JSON.stringify({ batchrsp: { items: [{ item: JSON.stringify({ ad }) }] } });
 }
 
-const tempDir = () => GLib.dir_make_tmp('daily-vista-XXXXXX');
+const tempDir = () => GLib.dir_make_tmp('wallpaper-of-the-day-XXXXXX');
 
 // --- reading the two services ---
 

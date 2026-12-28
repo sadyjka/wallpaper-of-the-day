@@ -20,12 +20,12 @@ const MENU_WIDTH = 460; // fits a row of previews
 
 const now = () => GLib.DateTime.new_now_local();
 
-class DailyVistaApplet extends Applet.IconApplet {
+class WallpaperOfTheDayApplet extends Applet.IconApplet {
     constructor(metadata, orientation, panelHeight, instanceId) {
         super(orientation, panelHeight, instanceId);
 
         this._uuid = metadata.uuid;
-        this._library = new Library(GLib.build_filenamev([GLib.get_user_data_dir(), 'daily-vista']));
+        this._library = new Library(GLib.build_filenamev([GLib.get_user_data_dir(), 'wallpaper-of-the-day']));
         this._background = new Gio.Settings({ schema_id: 'org.cinnamon.desktop.background' });
         this._slideshow = new Gio.Settings({ schema_id: 'org.cinnamon.desktop.background.slideshow' });
         this._network = Gio.NetworkMonitor.get_default();
@@ -134,7 +134,7 @@ class DailyVistaApplet extends Applet.IconApplet {
         this._setText(this._credit, picture ? picture.credit : '');
         this._setText(this._status, status);
         this._learnMore.actor.visible = Boolean(picture && picture.infoUrl);
-        this.set_applet_tooltip(picture ? picture.title : 'Daily Vista');
+        this.set_applet_tooltip(picture ? picture.title : 'Wallpaper of the Day');
         if (this._menu.isOpen) this._showPreviews();
     }
 
@@ -281,5 +281,5 @@ class DailyVistaApplet extends Applet.IconApplet {
 }
 
 function main(metadata, orientation, panelHeight, instanceId) {
-    return new DailyVistaApplet(metadata, orientation, panelHeight, instanceId);
+    return new WallpaperOfTheDayApplet(metadata, orientation, panelHeight, instanceId);
 }

@@ -1,6 +1,6 @@
-# Daily Vista
+# Wallpaper of the Day
 
-A new desktop picture every day on Linux Mint, like Windows does. It is a small, native applet for the Cinnamon desktop.
+A new wallpaper every day on Linux Mint, like Windows does. It is a small, native applet for the Cinnamon desktop.
 
 ![A Cinnamon desktop with the applet's menu open. The menu shows the title, story and credit of the current picture, and previews of the last 8 days.](docs/desktop.jpg)
 
@@ -15,12 +15,12 @@ A new desktop picture every day on Linux Mint, like Windows does. It is a small,
 You need Cinnamon 6.0 or newer, which comes with Linux Mint 21.3 and later. `cinnamon --version` tells you which one you have.
 
 ```sh
-git clone https://github.com/sadyjka/daily-vista.git
-cd daily-vista
+git clone https://github.com/sadyjka/wallpaper-of-the-day.git
+cd wallpaper-of-the-day
 ./install.sh
 ```
 
-Then right-click the panel, choose **Applets**, select **Daily Vista** and click **+**.
+Then right-click the panel, choose **Applets**, select **Wallpaper of the Day** and click **+**.
 
 The script only copies the applet to `~/.local/share/cinnamon/applets/`, so it doesn't need `sudo`.
 
@@ -39,8 +39,8 @@ Then restart Cinnamon with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Esc</kbd>. Your w
 ### Uninstall
 
 1. Choose another background, because the current one is among the files you are about to delete.
-2. Right-click the panel, choose **Applets**, select **Daily Vista** and click **Uninstall**.
-3. Delete the pictures: `rm -r ~/.local/share/daily-vista`. If you chose another folder for them, delete the `spotlight-*.jpg` and `bing-*.jpg` files there too.
+2. Right-click the panel, choose **Applets**, select **Wallpaper of the Day** and click **Uninstall**.
+3. Delete the pictures: `rm -r ~/.local/share/wallpaper-of-the-day`. If you chose another folder for them, delete the `spotlight-*.jpg` and `bing-*.jpg` files there too.
 
 ## Settings
 
@@ -52,7 +52,7 @@ Right-click the panel icon and choose **Configure**.
 |---------|--------------|
 | Change the picture | Every day (just after midnight, or when you next use the computer), or every 1, 3, 6 or 12 hours. |
 | Region and language | Decides which pictures you get and the language of their stories, starting with the next picture. Only regions where Microsoft writes the stories are listed. |
-| Save new pictures in | The folder for new pictures. If you leave it empty, that is `~/.local/share/daily-vista`. |
+| Save new pictures in | The folder for new pictures. If you leave it empty, that is `~/.local/share/wallpaper-of-the-day`. |
 
 ## Good to know
 
@@ -64,13 +64,13 @@ Right-click the panel icon and choose **Configure**.
 
 **What does it send?** It has no account, tracking or analytics. It contacts only Microsoft's servers for Spotlight and Bing, and sends them the region you chose. Like any website you visit, they see your IP address.
 
-**It only shows Bing pictures now.** Spotlight has no official public interface, so Microsoft can change it without notice. If this lasts for days, please [open an issue](https://github.com/sadyjka/daily-vista/issues).
+**It only shows Bing pictures now.** Spotlight has no official public interface, so Microsoft can change it without notice. If this lasts for days, please [open an issue](https://github.com/sadyjka/wallpaper-of-the-day/issues).
 
-**Something else is wrong.** Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd> to open Cinnamon's debugger. Its **Log** tab shows the applet's errors, marked `[daily-vista@sadyjka]`. Please include them, and your Cinnamon version, when you open an issue.
+**Something else is wrong.** Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd> to open Cinnamon's debugger. Its **Log** tab shows the applet's errors, marked `[wallpaper-of-the-day@sadyjka]`. Please include them, and your Cinnamon version, when you open an issue.
 
 ## Development
 
-There is no build step. Edit the files in `daily-vista@sadyjka/`, run `./install.sh` and restart Cinnamon.
+There is no build step. Edit the files in `wallpaper-of-the-day@sadyjka/`, run `./install.sh` and restart Cinnamon.
 
 | File | Job |
 |------|-----|
