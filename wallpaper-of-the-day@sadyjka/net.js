@@ -66,9 +66,7 @@ var download = async function(session, url, file, cancellable) {
             throw new Error('The download is not a picture');
         part.move(file, Gio.FileCopyFlags.OVERWRITE, null, null);
     } catch (e) {
-        part.delete_async(GLib.PRIORITY_LOW, null, (source, result) => {
-            try { part.delete_finish(result); } catch (ignored) { /* it was never created */ }
-        });
+        await call(part, 'delete', GLib.PRIORITY_LOW, null).catch(() => {}); // it may not have been created
         throw e;
     }
 };
