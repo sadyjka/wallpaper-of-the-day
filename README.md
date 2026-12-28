@@ -15,7 +15,7 @@ A new wallpaper every day on Linux Mint, like Windows does. It is a small, nativ
 You need Cinnamon 6.0 or newer, which comes with Linux Mint 21.3 and later. `cinnamon --version` tells you which one you have.
 
 ```sh
-git clone https://github.com/sadyjka/wallpaper-of-the-day.git
+git clone https://github.com/vytautaska/wallpaper-of-the-day.git
 cd wallpaper-of-the-day
 ./install.sh
 ```
@@ -64,7 +64,7 @@ Right-click the panel icon and choose **Configure**.
 
 **What does it send?** It has no account, tracking or analytics. It contacts only Microsoft's servers for Spotlight and Bing, and sends them the region you chose. Like any website you visit, they see your IP address.
 
-**It only shows Bing pictures now.** Spotlight has no official public interface, so Microsoft can change it without notice. If this lasts for days, please [open an issue](https://github.com/sadyjka/wallpaper-of-the-day/issues).
+**It only shows Bing pictures now.** Spotlight has no official public interface, so Microsoft can change it without notice. If this lasts for days, please [open an issue](https://github.com/vytautaska/wallpaper-of-the-day/issues).
 
 **Something else is wrong.** Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd> to open Cinnamon's debugger. Its **Log** tab shows the applet's errors, marked `[wallpaper-of-the-day@sadyjka]`. Please include them, and your Cinnamon version, when you open an issue.
 
