@@ -1,52 +1,76 @@
-# Spotlight Wallpaper
+# Daily Vista
 
-A small, native Cinnamon applet that gives Linux Mint a new desktop picture, like Windows does.
+A new desktop picture every day on Linux Mint, like Windows does. It is a small, native applet for the Cinnamon desktop.
 
-- Pictures come from Windows Spotlight in 4K. If Spotlight fails, Bing's picture of the day is used.
-- The picture changes every day, or every 1, 3, 6 or 12 hours. It catches up after sleep, shutdown or being offline.
-- The panel icon shows the picture's title, story and credit, and can fetch another picture.
-- The menu shows the last 8 days. Click a preview to go back to that picture.
-- If both services are unreachable, your current background stays.
+![A Cinnamon desktop with the applet's menu open. The menu shows the title, story and credit of the current picture, and previews of the last 8 days.](docs/desktop.jpg)
 
-It is plain JavaScript that Cinnamon loads itself. There is no background service, no build step and nothing extra to install.
+- **New pictures by themselves.** They come from Windows Spotlight in 4K. If Spotlight fails, Bing's picture of the day takes its place.
+- **Daily, or more often.** Choose every day, or every 1, 3, 6 or 12 hours. The applet catches up after sleep, shutdown or being offline.
+- **The story behind the picture.** Click the panel icon for its title, description and credit.
+- **The last 8 days.** Click a preview to go back to that picture.
+- **Light.** It is plain JavaScript that Cinnamon loads itself, with no background service and no extra packages. It uses about 1 MB of memory, or 4 MB once you have opened the menu.
 
 ## Install
 
-Needs Cinnamon 6.0 or newer (`cinnamon --version`).
+You need Cinnamon 6.0 or newer, which comes with Linux Mint 21.3 and later. `cinnamon --version` tells you which one you have.
 
 ```sh
+git clone https://github.com/sadyjka/daily-vista.git
+cd daily-vista
 ./install.sh
 ```
 
-Then right-click the panel, choose **Applets**, and add **Spotlight Wallpaper**.
-After changing the code, run `./install.sh` again and restart Cinnamon with Ctrl+Alt+Esc.
+Then right-click the panel, choose **Applets**, select **Daily Vista** and click **+**.
 
-The applet turns off Cinnamon's own background slideshow, because it would replace the picture again.
-Pictures are kept in `~/.local/share/spotlight-wallpaper`, unless you choose another folder, and deleted after 8 days, or sooner when there are more than 16.
+The script only copies the applet to `~/.local/share/cinnamon/applets/`, so it doesn't need `sudo`.
 
-Spotlight has no archive, so the 8-day list is the applet's own history. Days without a picture, such as the first week, show Bing's picture of that day.
+> [!NOTE]
+> The applet turns off Cinnamon's own background slideshow, which would otherwise replace the picture.
+
+### Update
+
+```sh
+git pull
+./install.sh
+```
+
+Then restart Cinnamon with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Esc</kbd>. Your windows stay open.
+
+### Uninstall
+
+1. Choose another background, because the current one is among the files you are about to delete.
+2. Right-click the panel, choose **Applets**, select **Daily Vista** and click **Uninstall**.
+3. Delete the pictures: `rm -r ~/.local/share/daily-vista`. If you chose another folder for them, delete the `spotlight-*.jpg` and `bing-*.jpg` files there too.
 
 ## Settings
 
-Right-click the icon and choose **Configure**.
+Right-click the panel icon and choose **Configure**.
+
+![The settings window, with the three settings described below](docs/settings.png)
 
 | Setting | What it does |
 |---------|--------------|
-| Change the picture | Every day (at midnight, or when you next use the computer), or every 1 to 12 hours |
-| Region and language | Which pictures you get and the language of their stories, from the next picture on. Only regions where Microsoft writes the stories are listed |
-| Save new pictures in | Another folder for new pictures. The applet deletes its own pictures there after 8 days and never touches other files |
+| Change the picture | Every day (just after midnight, or when you next use the computer), or every 1, 3, 6 or 12 hours. |
+| Region and language | Decides which pictures you get and the language of their stories, starting with the next picture. Only regions where Microsoft writes the stories are listed. |
+| Save new pictures in | The folder for new pictures. If you leave it empty, that is `~/.local/share/daily-vista`. |
 
-## Memory
+## Good to know
 
-Measured in Cinnamon 6.0: about 1 MB when added to the panel, and about 4 MB after the menu with its previews was opened. Between changes it only looks at the clock every 10 minutes.
+**How long are pictures kept?** For 8 days, and never more than 16 of them, at 2 to 4 MB each. The applet deletes only its own pictures and never touches other files. To keep a favourite, copy it to another folder.
 
-## Status
+**Why are some of the last 8 days from Bing?** Spotlight has no archive, so the list is the applet's own history. Days without a picture, such as those before you installed it, show Bing's picture of that day.
 
-- [x] Step 1: fetch a picture, set it, show what it is
-- [x] Step 2: change it automatically, pick from the last 8 days, delete older files
-- [x] Step 3: more settings (region, folder), measure memory use
+**What if I'm offline?** Your current background stays, and the applet tries again when the connection is back.
 
-## Code
+**What does it send?** It has no account, tracking or analytics. It contacts only Microsoft's servers for Spotlight and Bing, and sends them the region you chose. Like any website you visit, they see your IP address.
+
+**It only shows Bing pictures now.** Spotlight has no official public interface, so Microsoft can change it without notice. If this lasts for days, please [open an issue](https://github.com/sadyjka/daily-vista/issues).
+
+**Something else is wrong.** Press <kbd>Alt</kbd>+<kbd>F2</kbd>, type `lg` and press <kbd>Enter</kbd> to open Cinnamon's debugger. Its **Log** tab shows the applet's errors, marked `[daily-vista@sadyjka]`. Please include them, and your Cinnamon version, when you open an issue.
+
+## Development
+
+There is no build step. Edit the files in `daily-vista@sadyjka/`, run `./install.sh` and restart Cinnamon.
 
 | File | Job |
 |------|-----|
@@ -56,4 +80,18 @@ Measured in Cinnamon 6.0: about 1 MB when added to the panel, and about 4 MB aft
 | `library.js` | Remembers the last 8 days, decides when a change is due, deletes old files |
 | `settings-schema.json` | The settings window, drawn by Cinnamon |
 
-Run the tests with `cjs tests/run.js`. They work offline. Spotlight's service is undocumented, so if it changes, `sources.js` is the place to look.
+Run the tests before you send a change. They work offline and need only `cjs`, which comes with Cinnamon, and `python3`.
+
+```sh
+cjs tests/run.js
+```
+
+## License
+
+The code is available under the [MIT License](LICENSE).
+
+The license doesn't cover the pictures that the applet downloads. They belong to the photographers and agencies credited in the menu, and are meant for use as your wallpaper, so ask the owner before using them for anything else.
+
+The screenshot at the top uses public domain (CC0) photos in place of downloaded ones. The mountain is by Rosan Harmens. The previews are by Quino Al, Eric Li, Quangpraha, Jared Erondu, Jacob Vlijm, Monika Murren and Brodie Vissers.
+
+This is an independent project. It is not affiliated with or endorsed by Microsoft or Linux Mint. Windows and Bing are trademarks of Microsoft.
