@@ -20,12 +20,12 @@ const MENU_WIDTH = 460; // fits a row of previews
 
 const now = () => GLib.DateTime.new_now_local();
 
-class SpotlightWallpaperApplet extends Applet.IconApplet {
+class DailyVistaApplet extends Applet.IconApplet {
     constructor(metadata, orientation, panelHeight, instanceId) {
         super(orientation, panelHeight, instanceId);
 
         this._uuid = metadata.uuid;
-        this._library = new Library(GLib.build_filenamev([GLib.get_user_data_dir(), 'spotlight-wallpaper']));
+        this._library = new Library(GLib.build_filenamev([GLib.get_user_data_dir(), 'daily-vista']));
         this._background = new Gio.Settings({ schema_id: 'org.cinnamon.desktop.background' });
         this._slideshow = new Gio.Settings({ schema_id: 'org.cinnamon.desktop.background.slideshow' });
         this._network = Gio.NetworkMonitor.get_default();
@@ -134,7 +134,7 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
         this._setText(this._credit, picture ? picture.credit : '');
         this._setText(this._status, status);
         this._learnMore.actor.visible = Boolean(picture && picture.infoUrl);
-        this.set_applet_tooltip(picture ? picture.title : 'Spotlight Wallpaper');
+        this.set_applet_tooltip(picture ? picture.title : 'Daily Vista');
         if (this._menu.isOpen) this._showPreviews();
     }
 
@@ -281,5 +281,5 @@ class SpotlightWallpaperApplet extends Applet.IconApplet {
 }
 
 function main(metadata, orientation, panelHeight, instanceId) {
-    return new SpotlightWallpaperApplet(metadata, orientation, panelHeight, instanceId);
+    return new DailyVistaApplet(metadata, orientation, panelHeight, instanceId);
 }
