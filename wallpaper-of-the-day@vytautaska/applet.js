@@ -20,6 +20,26 @@ const MENU_WIDTH = 460; // fits a row of previews
 
 const now = () => GLib.DateTime.new_now_local();
 
+// A menu item with a checkbox in place of its icon. The menu stays open when it is clicked.
+class CheckMenuItem extends PopupMenu.PopupIconMenuItem {
+    _init(text, checked, onToggled) {
+        super._init(text, '', St.IconType.SYMBOLIC);
+        this._onToggled = onToggled;
+        this._setChecked(checked);
+    }
+
+    _setChecked(checked) {
+        this._checked = checked;
+        this.setIconSymbolicName(checked ? 'checkbox-checked' : 'checkbox');
+    }
+
+    activate(event) {
+        this._setChecked(!this._checked);
+        this._onToggled(this._checked);
+        super.activate(event, true);
+    }
+}
+
 class WallpaperOfTheDayApplet extends Applet.IconApplet {
     constructor(metadata, orientation, panelHeight, instanceId) {
         super(orientation, panelHeight, instanceId);
@@ -37,6 +57,7 @@ class WallpaperOfTheDayApplet extends Applet.IconApplet {
         this._settings = new Settings.AppletSettings(this, metadata.uuid, instanceId);
         this._settings.bind('interval', '_interval', () => this._check());
         this._settings.bind('region', '_region');
+        this._settings.bind('keep', '_keep');
         this._settings.bind('folder', '_folderUri', () => this._useFolder());
         this._useFolder();
 
@@ -110,6 +131,9 @@ class WallpaperOfTheDayApplet extends Applet.IconApplet {
             Gio.AppInfo.launch_default_for_uri_async(this._library.current.infoUrl, null, null, null));
         this._menu.addMenuItem(this._learnMore);
 
+        this._keepItem = new CheckMenuItem('Keep this background', this._keep, checked => { this._keep = checked; });
+        this._menu.addMenuItem(this._keepItem);
+
         this._newPicture = new PopupMenu.PopupIconMenuItem('Get another picture', 'view-refresh', St.IconType.SYMBOLIC);
         this._newPicture.connect('activate', () => this._getNewPicture());
         this._menu.addMenuItem(this._newPicture);
@@ -134,6 +158,7 @@ class WallpaperOfTheDayApplet extends Applet.IconApplet {
         this._setText(this._credit, picture ? picture.credit : '');
         this._setText(this._status, status);
         this._learnMore.actor.visible = Boolean(picture && picture.infoUrl);
+        this._keepItem.actor.visible = Boolean(picture);
         this.set_applet_tooltip(picture ? picture.title : 'Wallpaper of the Day');
         if (this._menu.isOpen) this._showPreviews();
     }
@@ -186,15 +211,20 @@ class WallpaperOfTheDayApplet extends Applet.IconApplet {
 
     _check() {
         const due = this._library.isDue(this._interval, now());
-        if (due) this._getNewPicture();
+        if (due) this._getNewPicture(true);
         return due;
     }
 
-    _getNewPicture() {
+    // While the background is kept, an automatic picture only joins the list.
+    _getNewPicture(automatic = false) {
         return this._work('Getting a new picture…', 'Could not get a new picture. Your current background stays.', async () => {
             const picture = await this._fetch();
-            this._library.show(picture, now());
-            this._setBackground(picture);
+            if (automatic && this._keep && this._library.current) {
+                this._library.add(picture, now());
+            } else {
+                this._library.show(picture, now());
+                this._setBackground(picture);
+            }
             this._library.clean(now());
             this._showCurrent();
             await this._fillGaps();

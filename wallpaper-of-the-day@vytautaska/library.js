@@ -1,6 +1,7 @@
 // Remembers the pictures of the last 8 days in pictures.json, next to the picture files:
 // { pictures: [{ id, date, folder, title, ... }], currentId, changedAt }
 // A picture without a folder is in the same folder as pictures.json.
+// changedAt is when a picture was last added or picked, which decides when the next one is due.
 // "now" is always a GLib.DateTime in local time.
 
 const Gio = imports.gi.Gio;
@@ -53,12 +54,19 @@ var Library = class Library {
             || candidates[0];
     }
 
-    // Makes a new picture today's picture.
-    show(picture, now) {
+    // Puts a new picture in the list as today's, without making it the current one.
+    add(picture, now) {
         this._pictures = [
             Object.assign({}, picture, { date: dayOf(now) }),
             ...this._pictures.filter(p => p.id !== picture.id),
         ];
+        this._changedAt = now.to_unix();
+        this._save();
+    }
+
+    // Makes a new picture today's picture.
+    show(picture, now) {
+        this.add(picture, now);
         this.pick(picture.id, now);
     }
 

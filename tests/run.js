@@ -178,6 +178,26 @@ test('Library: picking an older picture keeps its date and lasts until the next 
     equal(library.isDue(24, at('2026-12-29')), true);
 });
 
+test('Library: a kept picture stays current while new ones join the list', () => {
+    const library = libraryWithDays(18, 18);
+    const kept = library.fileFor(pic('day-18'));
+    touch(kept);
+    for (let d = 19; d <= 28; d++) {
+        equal(library.isDue(24, at(`2026-12-${d}`)), true);
+        library.add(pic(`day-${d}`), at(`2026-12-${d}`));
+        equal(library.isDue(24, at(`2026-12-${d}`, '18:00:00')), false);
+        library.clean(at(`2026-12-${d}`));
+    }
+    equal(library.current.id, 'day-18');
+    equal(kept.query_exists(null), true);
+    equal(ids(library.recent(at('2026-12-28'))), [28, 27, 26, 25, 24, 23, 22, 21].map(d => `day-${d}`));
+
+    library.pick('day-28', at('2026-12-28', '19:00:00'));
+    library.clean(at('2026-12-28', '19:00:00'));
+    equal(library.current.id, 'day-28');
+    equal(kept.query_exists(null), false);
+});
+
 test('Library: recent means today and the 7 days before', () => {
     equal(ids(libraryWithDays(18, 28).recent(at('2026-12-28'))),
         [28, 27, 26, 25, 24, 23, 22, 21].map(d => `day-${d}`));

@@ -8,6 +8,7 @@ A new wallpaper every day on Linux Mint, like Windows does. It is a small, nativ
 - **Daily, or more often.** Choose every day, or every 1, 3, 6 or 12 hours. The applet catches up after sleep, shutdown or being offline.
 - **The story behind the picture.** Click the panel icon for its title, description and credit.
 - **The last 8 days.** Click a preview to go back to that picture.
+- **Keep a picture you like.** Tick **Keep this background** in the menu. New pictures still join the previews, but the background stays.
 - **Light.** It is plain JavaScript that Cinnamon loads itself, with no background service and no extra packages. It uses about 1 MB of memory, or 4 MB once you have opened the menu.
 
 ## Install
@@ -56,7 +57,9 @@ Right-click the panel icon and choose **Configure**.
 
 ## Good to know
 
-**How long are pictures kept?** For 8 days, and never more than 16 of them, at 2 to 4 MB each. The applet deletes only its own pictures and never touches other files. To keep a favourite, copy it to another folder.
+**What does "Keep this background" do?** While it is ticked, the background changes only when you click a preview or **Get another picture**, and then it keeps that one. Untick it, and the background changes again with the next new picture.
+
+**How long are pictures kept?** For 8 days, and never more than 16 of them, at 2 to 4 MB each. The applet deletes only its own pictures and never touches other files. The picture on your desktop is never deleted, however old it is. But once you switch away from a picture older than 8 days, it is gone, so copy a favourite to another folder.
 
 **Why are some of the last 8 days from Bing?** Spotlight has no archive, so the list is the applet's own history. Days without a picture, such as those before you installed it, show Bing's picture of that day.
 
@@ -92,6 +95,6 @@ The code is available under the [MIT License](LICENSE).
 
 The license doesn't cover the pictures that the applet downloads. They belong to the photographers and agencies credited in the menu, and are meant for use as your wallpaper, so ask the owner before using them for anything else.
 
-The screenshot at the top uses public domain (CC0) photos in place of downloaded ones. The mountain is by Rosan Harmens. The previews are by Quino Al, Eric Li, Quangpraha, Jared Erondu, Jacob Vlijm, Monika Murren and Brodie Vissers.
+The screenshot at the top uses public domain (CC0) photos in place of downloaded ones. The mountain is by Rosan Harmens. The previews are by Quino Al, Eric Li, Quangpraha, Jared Erondu, Brodie Vissers and Eberhard Grossgasteiger.
 
 This is an independent project. It is not affiliated with or endorsed by Microsoft or Linux Mint. Windows and Bing are trademarks of Microsoft.

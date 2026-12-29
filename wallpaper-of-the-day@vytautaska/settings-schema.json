@@ -31,6 +31,10 @@
             "United States (English)": "en-US"
         }
     },
+    "keep": {
+        "type": "generic",
+        "default": false
+    },
     "folder": {
         "type": "filechooser",
         "select-dir": true,
