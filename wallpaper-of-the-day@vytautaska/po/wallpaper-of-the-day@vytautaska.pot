@@ -1,0 +1,159 @@
+# WALLPAPER OF THE DAY
+# This file is put in the public domain.
+# vytautaska, 2016
+#
+#, fuzzy
+msgid ""
+msgstr ""
+"Project-Id-Version: wallpaper-of-the-day@vytautaska 1.0\n"
+"Report-Msgid-Bugs-To: https://github.com/linuxmint/cinnamon-spices-applets/"
+"issues\n"
+"POT-Creation-Date: 2026-12-31 11:04+0000\n"
+"PO-Revision-Date: \n"
+"Last-Translator: \n"
+"Language-Team: \n"
+"Language: \n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+#. applet.js:143
+msgid "Learn more"
+msgstr ""
+
+#. applet.js:149
+msgid "Keep this background"
+msgstr ""
+
+#. applet.js:153
+msgid "Get another picture"
+msgstr ""
+
+#. applet.js:160
+msgid "Last 8 days"
+msgstr ""
+
+#. applet.js:172
+msgid "No picture yet"
+msgstr ""
+
+#. metadata.json->name
+#. applet.js:178
+msgid "Wallpaper of the Day"
+msgstr ""
+
+#. applet.js:229
+msgid "Could not read the list of pictures."
+msgstr ""
+
+#. applet.js:247
+msgid "Getting a new picture…"
+msgstr ""
+
+#. applet.js:247
+msgid "Could not get a new picture. Your current background stays."
+msgstr ""
+
+#. applet.js:262
+msgid "Getting this picture…"
+msgstr ""
+
+#. applet.js:262
+msgid "Could not get this picture. Your current background stays."
+msgstr ""
+
+#. metadata.json->description
+msgid "A new wallpaper every day from Windows Spotlight, with Bing as a backup"
+msgstr ""
+
+#. settings-schema.json->interval->description
+msgid "Change the picture"
+msgstr ""
+
+#. settings-schema.json->interval->options
+msgid "Every day"
+msgstr ""
+
+#. settings-schema.json->interval->options
+msgid "Every 12 hours"
+msgstr ""
+
+#. settings-schema.json->interval->options
+msgid "Every 6 hours"
+msgstr ""
+
+#. settings-schema.json->interval->options
+msgid "Every 3 hours"
+msgstr ""
+
+#. settings-schema.json->interval->options
+msgid "Every hour"
+msgstr ""
+
+#. settings-schema.json->region->description
+msgid "Region and language"
+msgstr ""
+
+#. settings-schema.json->region->tooltip
+msgid ""
+"Which pictures you get and the language of their stories, from the next "
+"picture on. Only regions where Microsoft writes the stories are listed."
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Brazil (Portuguese)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Canada (English)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Canada (French)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "China (Chinese)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "France (French)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Germany (German)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "India (English)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Italy (Italian)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Japan (Japanese)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "Spain (Spanish)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "United Kingdom (English)"
+msgstr ""
+
+#. settings-schema.json->region->options
+msgid "United States (English)"
+msgstr ""
+
+#. settings-schema.json->folder->description
+msgid "Save new pictures in"
+msgstr ""
+
+#. settings-schema.json->folder->tooltip
+msgid ""
+"Leave empty to use ~/.local/state/wallpaper-of-the-day@vytautaska. The "
+"applet deletes its own pictures after 8 days, and never touches other files."
+msgstr ""

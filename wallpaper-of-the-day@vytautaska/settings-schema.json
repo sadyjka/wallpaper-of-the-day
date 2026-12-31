@@ -40,6 +40,6 @@
         "select-dir": true,
         "default": "",
         "description": "Save new pictures in",
-        "tooltip": "Leave empty to use ~/.local/share/wallpaper-of-the-day. The applet deletes its own pictures after 8 days, and never touches other files."
+        "tooltip": "Leave empty to use ~/.local/state/wallpaper-of-the-day@vytautaska. The applet deletes its own pictures after 8 days, and never touches other files."
     }
 }

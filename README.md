@@ -41,7 +41,7 @@ Then restart Cinnamon with <kbd>Ctrl</kbd>+<kbd>Alt</kbd>+<kbd>Esc</kbd>. Your w
 
 1. Choose another background, because the current one is among the files you are about to delete.
 2. Right-click the panel, choose **Applets**, select **Wallpaper of the Day** and click **Uninstall**.
-3. Delete the pictures: `rm -r ~/.local/share/wallpaper-of-the-day`. If you chose another folder for them, delete the `spotlight-*.jpg` and `bing-*.jpg` files there too.
+3. Delete the pictures: `rm -r ~/.local/state/wallpaper-of-the-day@vytautaska`. If you chose another folder for them, delete the `spotlight-*.jpg` and `bing-*.jpg` files there too.
 
 ## Settings
 
@@ -53,7 +53,7 @@ Right-click the panel icon and choose **Configure**.
 |---------|--------------|
 | Change the picture | Every day (just after midnight, or when you next use the computer), or every 1, 3, 6 or 12 hours. |
 | Region and language | Decides which pictures you get and the language of their stories, starting with the next picture. Only regions where Microsoft writes the stories are listed. |
-| Save new pictures in | The folder for new pictures. If you leave it empty, that is `~/.local/share/wallpaper-of-the-day`. |
+| Save new pictures in | The folder for new pictures. If you leave it empty, that is `~/.local/state/wallpaper-of-the-day@vytautaska`. |
 
 ## Good to know
 
@@ -80,14 +80,26 @@ There is no build step. Edit the files in `wallpaper-of-the-day@vytautaska/`, ru
 | `applet.js` | Panel icon, menu, timer, setting the background |
 | `sources.js` | Reads the answers of Spotlight and Bing |
 | `net.js` | Downloads without blocking the desktop |
+| `files.js` | Reads and writes files without blocking the desktop |
 | `library.js` | Remembers the last 8 days, decides when a change is due, deletes old files |
 | `settings-schema.json` | The settings window, drawn by Cinnamon |
+| `po/` | The texts to translate, and their translations |
 
 Run the tests before you send a change. They work offline and need only `cjs`, which comes with Cinnamon.
 
 ```sh
 cjs tests/run.js
 ```
+
+### The Cinnamon applet store
+
+The `store/` folder holds what the store shows: its own readme, a screenshot and the author. To prepare a new version, run this with a clone of your fork of [cinnamon-spices-applets](https://github.com/linuxmint/cinnamon-spices-applets):
+
+```sh
+store/export.sh path/to/cinnamon-spices-applets
+```
+
+It copies the applet there in the store's layout, updates the texts to translate and runs the store's own check. It needs the packages `python3-polib`, `python3-pil` and `gettext`. Then commit the folder in your fork and open a pull request.
 
 ## License
 

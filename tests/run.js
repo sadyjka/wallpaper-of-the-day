@@ -4,9 +4,10 @@ const { Gio, GLib, Soup } = imports.gi;
 
 const here = Gio.File.new_for_path(imports.system.programInvocationName).get_parent();
 const appletDir = here.get_parent().get_child('wallpaper-of-the-day@vytautaska').get_path();
-imports.searchPath.unshift(appletDir, here.get_path());
+imports.searchPath.unshift(appletDir, here.get_path()); // here has ui/extension.js, a stand-in for Cinnamon's
 const Sources = imports.sources;
 const Net = imports.net;
+const Files = imports.files;
 const { Library } = imports.library;
 const Server = imports.server;
 
@@ -98,10 +99,16 @@ const pic = id => ({ id, title: id });
 const at = (day, time = '12:00:00') => GLib.DateTime.new_from_iso8601(`${day}T${time}`, GLib.TimeZone.new_local());
 const ids = pictures => pictures.map(p => p.id);
 
+async function openLibrary(dir = tempDir()) {
+    const library = new Library(dir);
+    await library.load();
+    return library;
+}
+
 // A library that showed one picture a day: day-20, day-21, ...
-function libraryWithDays(first, last) {
-    const library = new Library(tempDir());
-    for (let d = first; d <= last; d++) library.show(pic(`day-${d}`), at(`2026-12-${d}`));
+async function libraryWithDays(first, last) {
+    const library = await openLibrary();
+    for (let d = first; d <= last; d++) await library.show(pic(`day-${d}`), at(`2026-12-${d}`));
     return library;
 }
 
@@ -109,159 +116,171 @@ function touch(...files) {
     files.forEach(file => GLib.file_set_contents(file.get_path(), 'x'));
 }
 
-test('Library: remembers pictures between sessions', () => {
+test('Library: remembers pictures between sessions', async () => {
     const dir = tempDir();
-    const library = new Library(dir);
+    const library = await openLibrary(dir);
     equal(library.current, null);
-    library.show(pic('a'), at('2026-12-27'));
-    library.show(pic('b'), at('2026-12-28'));
-    const again = new Library(dir);
+    await library.show(pic('a'), at('2026-12-27'));
+    await library.show(pic('b'), at('2026-12-28'));
+    const again = await openLibrary(dir);
     equal(again.current, { id: 'b', title: 'b', date: '2026-12-28' });
     equal(ids(again.recent(at('2026-12-28'))), ['b', 'a']);
 });
 
-test('Library: reads the state file of step 1', () => {
-    const dir = tempDir();
-    GLib.file_set_contents(`${dir}/pictures.json`, '[{"id":"b","date":"2026-12-28"},{"id":"a","date":"2026-12-28"}]');
-    const library = new Library(dir);
-    equal(library.current.id, 'b');
-    equal(library.isDue(24, at('2026-12-28')), false);
-    equal(library.isDue(24, at('2026-12-29')), true);
-});
-
-test('Library: a damaged state file starts an empty library', () => {
+test('Library: a damaged state file starts an empty library', async () => {
     for (const text of ['{"oops', 'null', '{"pictures":7}', '[null]']) {
         const dir = tempDir();
         GLib.file_set_contents(`${dir}/pictures.json`, text);
-        equal(new Library(dir).current, null);
-        equal(new Library(dir).isDue(24, at('2026-12-28')), true);
+        equal((await openLibrary(dir)).current, null);
+        equal((await openLibrary(dir)).isDue(24, at('2026-12-28')), true);
     }
 });
 
-test('Library: prefers a picture that was not shown before, then any other one', () => {
-    const library = new Library(tempDir());
-    library.show(pic('a'), at('2026-12-28'));
+test('Library: prefers a picture that was not shown before, then any other one', async () => {
+    const library = await openLibrary();
+    await library.show(pic('a'), at('2026-12-28'));
     equal(library.choose([pic('a'), pic('b')]).id, 'b');
-    library.show(pic('b'), at('2026-12-28'));
+    await library.show(pic('b'), at('2026-12-28'));
     equal(library.choose([pic('b'), pic('a')]).id, 'a');
     equal(library.choose([pic('b')]).id, 'b');
 });
 
-test('Library: every day means a new calendar day, not 24 hours', () => {
-    const library = new Library(tempDir());
+test('Library: every day means a new calendar day, not 24 hours', async () => {
+    const library = await openLibrary();
     equal(library.isDue(24, at('2026-12-28')), true);
-    library.show(pic('a'), at('2026-12-28', '23:50:00'));
+    await library.show(pic('a'), at('2026-12-28', '23:50:00'));
     equal(library.isDue(24, at('2026-12-28', '23:59:00')), false);
     equal(library.isDue(24, at('2026-12-29', '00:01:00')), true);
 });
 
-test('Library: shorter intervals count hours', () => {
-    const library = new Library(tempDir());
-    library.show(pic('a'), at('2026-12-28', '23:00:00'));
+test('Library: shorter intervals count hours', async () => {
+    const library = await openLibrary();
+    await library.show(pic('a'), at('2026-12-28', '23:00:00'));
     equal(library.isDue(3, at('2026-12-29', '01:59:00')), false);
     equal(library.isDue(3, at('2026-12-29', '02:00:00')), true);
 });
 
-test('Library: a clock that was set back does not stop the changes', () => {
-    const library = new Library(tempDir());
-    library.show(pic('a'), at('2027-12-28'));
+test('Library: a clock that was set back does not stop the changes', async () => {
+    const library = await openLibrary();
+    await library.show(pic('a'), at('2027-12-28'));
     equal(library.isDue(3, at('2026-12-28')), true);
     equal(library.isDue(24, at('2026-12-28')), true);
 });
 
-test('Library: picking an older picture keeps its date and lasts until the next change', () => {
-    const library = libraryWithDays(26, 28);
-    library.pick('day-26', at('2026-12-28', '18:00:00'));
+test('Library: picking an older picture keeps its date and lasts until the next change', async () => {
+    const library = await libraryWithDays(26, 28);
+    await library.pick('day-26', at('2026-12-28', '18:00:00'));
     equal(library.current, { id: 'day-26', title: 'day-26', date: '2026-12-26' });
     equal(ids(library.recent(at('2026-12-28'))), ['day-28', 'day-27', 'day-26']);
     equal(library.isDue(3, at('2026-12-28', '20:00:00')), false);
     equal(library.isDue(24, at('2026-12-29')), true);
 });
 
-test('Library: a kept picture stays current while new ones join the list', () => {
-    const library = libraryWithDays(18, 18);
+test('Library: a kept picture stays current while new ones join the list', async () => {
+    const library = await libraryWithDays(18, 18);
     const kept = library.fileFor(pic('day-18'));
     touch(kept);
     for (let d = 19; d <= 28; d++) {
         equal(library.isDue(24, at(`2026-12-${d}`)), true);
-        library.add(pic(`day-${d}`), at(`2026-12-${d}`));
+        await library.add(pic(`day-${d}`), at(`2026-12-${d}`));
         equal(library.isDue(24, at(`2026-12-${d}`, '18:00:00')), false);
-        library.clean(at(`2026-12-${d}`));
+        await library.clean(at(`2026-12-${d}`));
     }
     equal(library.current.id, 'day-18');
     equal(kept.query_exists(null), true);
     equal(ids(library.recent(at('2026-12-28'))), [28, 27, 26, 25, 24, 23, 22, 21].map(d => `day-${d}`));
 
-    library.pick('day-28', at('2026-12-28', '19:00:00'));
-    library.clean(at('2026-12-28', '19:00:00'));
+    await library.pick('day-28', at('2026-12-28', '19:00:00'));
+    await library.clean(at('2026-12-28', '19:00:00'));
     equal(library.current.id, 'day-28');
     equal(kept.query_exists(null), false);
 });
 
-test('Library: recent means today and the 7 days before', () => {
-    equal(ids(libraryWithDays(18, 28).recent(at('2026-12-28'))),
+test('Library: recent means today and the 7 days before', async () => {
+    equal(ids((await libraryWithDays(18, 28)).recent(at('2026-12-28'))),
         [28, 27, 26, 25, 24, 23, 22, 21].map(d => `day-${d}`));
 });
 
-test('Library: recent never lists more than 16 pictures', () => {
-    const library = new Library(tempDir());
-    for (let i = 0; i < 20; i++) library.show(pic(`p${i}`), at('2026-12-28'));
+test('Library: recent never lists more than 16 pictures', async () => {
+    const library = await openLibrary();
+    for (let i = 0; i < 20; i++) await library.show(pic(`p${i}`), at('2026-12-28'));
     equal(library.recent(at('2026-12-28')).length, 16);
     equal(library.recent(at('2026-12-28'))[0].id, 'p19');
 });
 
-test('Library: fills only the days without a picture', () => {
-    const library = libraryWithDays(27, 28);
-    library.fillGaps([28, 27, 26, 25, 12].map(d => ({ id: `bing-${d}`, date: `2026-12-${d}` })), at('2026-12-28'));
+test('Library: fills only the days without a picture', async () => {
+    const library = await libraryWithDays(27, 28);
+    await library.fillGaps([28, 27, 26, 25, 12].map(d => ({ id: `bing-${d}`, date: `2026-12-${d}` })), at('2026-12-28'));
     equal(ids(library.recent(at('2026-12-28'))), ['day-28', 'day-27', 'bing-26', 'bing-25']);
     equal(library.current.id, 'day-28');
     equal(library.hasGaps(at('2026-12-28')), true);
-    equal(libraryWithDays(21, 28).hasGaps(at('2026-12-28')), false);
+    equal((await libraryWithDays(21, 28)).hasGaps(at('2026-12-28')), false);
 });
 
-test('Library: cleaning deletes old pictures with their files, but never the current one', () => {
-    const library = libraryWithDays(18, 28);
+test('Library: cleaning deletes old pictures with their files, but never the current one', async () => {
+    const library = await libraryWithDays(18, 28);
     const files = ['day-18', 'day-19', 'day-28'].map(id => library.fileFor(pic(id)));
     const preview = library.previewFor(pic('day-19'));
     const stranger = library.fileFor(pic('not-ours'));
     touch(...files, preview, stranger);
-    library.pick('day-18', at('2026-12-28'));
-    library.clean(at('2026-12-28'));
+    await library.pick('day-18', at('2026-12-28'));
+    await library.clean(at('2026-12-28'));
     equal(files.map(f => f.query_exists(null)), [true, false, true]);
     equal(preview.query_exists(null), false);
     equal(stranger.query_exists(null), true);
     equal(library.current.id, 'day-18');
 });
 
-test('Library: pictures stay where they were saved when the folder changes', () => {
+test('Library: pictures stay where they were saved when the folder changes', async () => {
     const [dir, chosen] = [tempDir(), tempDir()];
-    const library = new Library(dir);
-    library.show(library.place(pic('a')), at('2026-12-19'));
+    const library = await openLibrary(dir);
+    await library.show(await library.place(pic('a')), at('2026-12-19'));
     library.folder = chosen;
-    library.show(library.place(pic('b')), at('2026-12-28'));
-    const again = new Library(dir);
+    await library.show(await library.place(pic('b')), at('2026-12-28'));
+    const again = await openLibrary(dir);
     equal(again.fileFor(again.current).get_path(), `${chosen}/b.jpg`);
     equal(library.fileFor(pic('a')).get_path(), `${dir}/a.jpg`);
     equal(library.previewFor(library.current).get_path(), `${dir}/b.preview.jpg`);
 });
 
-test('Library: cleaning a chosen folder deletes only our own pictures', () => {
-    const library = new Library(tempDir());
+test('Library: cleaning a chosen folder deletes only our own pictures', async () => {
+    const library = await openLibrary();
     library.folder = tempDir();
-    library.show(library.place(pic('old')), at('2026-12-01'));
+    await library.show(await library.place(pic('old')), at('2026-12-01'));
     const ours = library.fileFor(library.current);
     const holiday = Gio.File.new_for_path(`${library.folder}/holiday.jpg`);
     touch(ours, holiday);
-    library.show(library.place(pic('new')), at('2026-12-28'));
-    library.clean(at('2026-12-28'));
+    await library.show(await library.place(pic('new')), at('2026-12-28'));
+    await library.clean(at('2026-12-28'));
     equal([ours, holiday].map(f => f.query_exists(null)), [false, true]);
 });
 
-test('Library: a chosen folder that is gone means the usual folder', () => {
+test('Library: a chosen folder that is gone means the usual folder', async () => {
     const dir = tempDir();
-    const library = new Library(dir);
+    const library = await openLibrary(dir);
     library.folder = '/no/such/folder';
-    equal(library.fileFor(library.place(pic('a'))).get_path(), `${dir}/a.jpg`);
+    equal(library.fileFor(await library.place(pic('a'))).get_path(), `${dir}/a.jpg`);
+});
+
+// --- files ---
+
+test('Files: makes a folder with its parents, and does not mind if it is there', async () => {
+    const folder = Gio.File.new_for_path(`${tempDir()}/a/b`);
+    equal(await Files.exists(folder), false);
+    await Files.makeFolder(folder);
+    await Files.makeFolder(folder);
+    equal(await Files.exists(folder), true);
+});
+
+test('Files: a shorter text replaces a longer one completely', async () => {
+    const file = Gio.File.new_for_path(`${tempDir()}/x.json`);
+    await Files.writeText(file, 'Žąsis ir kalnai');
+    await Files.writeText(file, 'ąž');
+    equal(await Files.readText(file), 'ąž');
+});
+
+test('Files: a file that is already gone can be removed', async () => {
+    await Files.remove(Gio.File.new_for_path(`${tempDir()}/x`));
 });
 
 // --- downloading ---

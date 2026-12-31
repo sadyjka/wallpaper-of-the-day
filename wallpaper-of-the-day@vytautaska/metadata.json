@@ -2,6 +2,6 @@
     "uuid": "wallpaper-of-the-day@vytautaska",
     "name": "Wallpaper of the Day",
     "description": "A new wallpaper every day from Windows Spotlight, with Bing as a backup",
-    "icon": "preferences-desktop-wallpaper",
+    "cinnamon-version": ["6.0"],
     "max-instances": 1
 }

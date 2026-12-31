@@ -1,26 +1,19 @@
 // Downloads that never block Cinnamon: everything here is asynchronous.
-// Cinnamon's require() does not export "async function" (hence "var name = async function")
-// or anything called "getText" (it mistakes that for the gettext library).
+// Nothing here can be called "getText", because Cinnamon before 6.8 mistakes that for the gettext library.
 
+const Extension = imports.ui.extension;
 const Gio = imports.gi.Gio;
 const GLib = imports.gi.GLib;
 const Soup = imports.gi.Soup;
 
+// Only Cinnamon 6.8 and newer have getCurrentExtension. Older versions have require instead.
+const { call, remove, CLOSE_BOTH } = Extension.getCurrentExtension
+    ? Extension.getCurrentExtension().imports.files
+    : require('./files');
+
 function createSession() {
     // Spotlight answers "no pictures" to clients that do not look like a browser.
     return new Soup.Session({ user_agent: 'Mozilla/5.0', timeout: 30 });
-}
-
-function call(object, method, ...args) {
-    return new Promise((resolve, reject) => {
-        object[`${method}_async`](...args, (source, result) => {
-            try {
-                resolve(object[`${method}_finish`](result));
-            } catch (e) {
-                reject(e);
-            }
-        });
-    });
 }
 
 async function open(session, message, cancellable) {
@@ -31,8 +24,6 @@ async function open(session, message, cancellable) {
     }
     return [stream, message.get_response_headers()];
 }
-
-const CLOSE_BOTH = Gio.OutputStreamSpliceFlags.CLOSE_SOURCE | Gio.OutputStreamSpliceFlags.CLOSE_TARGET;
 
 var fetchText = async function(session, url, cancellable) {
     const [stream] = await open(session, Soup.Message.new('GET', url), cancellable);
@@ -51,6 +42,7 @@ async function isJpeg(file, cancellable) {
 }
 
 // Streams to a temporary name first, so a broken download never becomes a wallpaper.
+// The file must not exist yet.
 var download = async function(session, url, file, cancellable) {
     const message = Soup.Message.new('GET', url);
     message.disable_feature(Soup.ContentDecoder); // ask for it uncompressed, so the size can be checked
@@ -64,9 +56,9 @@ var download = async function(session, url, file, cancellable) {
             throw new Error(`Got ${size} of ${expected} bytes`);
         if (!await isJpeg(part, cancellable))
             throw new Error('The download is not a picture');
-        part.move(file, Gio.FileCopyFlags.OVERWRITE, null, null);
+        await call(part, 'set_display_name', file.get_basename(), GLib.PRIORITY_LOW, cancellable);
     } catch (e) {
-        await call(part, 'delete', GLib.PRIORITY_LOW, null).catch(() => {}); // it may not have been created
+        await remove(part);
         throw e;
     }
 };

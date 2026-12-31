@@ -7,7 +7,7 @@ source=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)/$uuid
 target=${XDG_DATA_HOME:-$HOME/.local/share}/cinnamon/applets/$uuid
 
 mkdir -p "$target"
-cp "$source"/* "$target"/
+cp -r "$source"/* "$target"/
 
 echo "Installed to $target"
 echo "Add it with: right-click the panel > Applets > Wallpaper of the Day > +"
